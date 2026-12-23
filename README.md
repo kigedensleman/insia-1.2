@@ -1,59 +1,194 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# INSIA Indramayu – Portal Terpadu
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web untuk mengelola data mahasiswa dan administrasi keuangan kampus: tagihan, cicilan, kasir, kuitansi, buku kas umum (BKU), dan laporan.
 
-## About Laravel
+> **Status:** masih dalam perbaikan. Belum disarankan untuk data mahasiswa asli.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Akademik**
+- Data program studi, periode akademik, dan mahasiswa
+- Impor dan ekspor data mahasiswa lewat Excel
+- Mutasi mahasiswa
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Tagihan**
+- Kategori biaya: per semester, per tahun, sekali bayar, atau fleksibel, dan bisa dibatasi per angkatan
+- Pembuatan tagihan massal per angkatan atau perorangan
+- Potongan biaya
+- Sinkronisasi tagihan yang belum dibayar saat aturan kategori berubah
 
-## Learning Laravel
+**Pembayaran**
+- Pembayaran langsung di kasir, bisa dicicil dan mencakup beberapa tagihan sekaligus
+- Unggah bukti transfer oleh mahasiswa, lalu konfirmasi oleh petugas
+- Kuitansi dengan QR verifikasi dan tautan untuk dibagikan
+- Pembatalan pembayaran dengan persetujuan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+**Kas dan laporan**
+- Buku Kas Umum untuk pemasukan dan pengeluaran
+- Rekening kas per petugas dan pemindahbukuan antarpetugas
+- Laporan pembayaran, laporan per mahasiswa, dan laporan global
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Peran pengguna
 
-## Laravel Sponsors
+| Peran | Tugas utama |
+|---|---|
+| `superadmin` | Semua halaman staf, termasuk mengubah dan menghapus transaksi BKU |
+| `admin` | Pengguna, akademik, dan keuangan |
+| `akademik` | Program studi, periode, dan data mahasiswa |
+| `keuangan` | Tagihan, kas, laporan, dan persetujuan pembatalan |
+| `kasir` | Pembayaran, konfirmasi transfer, dan kuitansi |
+| `mahasiswa` | Melihat tagihan sendiri dan mengunggah bukti transfer |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Pengguna masuk dengan email. Mahasiswa juga bisa memakai NIM. Pendaftaran mandiri dinonaktifkan; akun dibuat oleh petugas.
 
-### Premium Partners
+## Teknologi
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+- PHP 8.2+, Laravel 12, Livewire 3
+- Jetstream dan Fortify untuk login dan autentikasi dua faktor
+- Tailwind CSS 3 dan Vite 7
+- Laravel Excel
+- MySQL atau MariaDB
 
-## Contributing
+## Instalasi
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Kebutuhan
+- PHP 8.2 atau lebih baru, dengan ekstensi `gd`, `zip`, `mbstring`, `xml`, `fileinfo`, dan `pdo_mysql`
+- Composer 2
+- Node.js 20.19+ atau 22.12+
+- MySQL atau MariaDB, misalnya dari XAMPP
 
-## Code of Conduct
+### Langkah
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. Ambil kode dan pasang dependensi.
 
-## Security Vulnerabilities
+   ```bash
+   git clone https://github.com/kigedensleman/insia-1.2.git
+   cd insia-1.2
+   composer install
+   npm install
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+2. Buat database kosong.
 
-## License
+   ```sql
+   CREATE DATABASE insia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+3. Salin `.env.example` menjadi `.env`, lalu ganti bagian database. Bawaannya SQLite, yang belum didukung.
+
+   ```env
+   APP_NAME="INSIA Indramayu"
+
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=insia
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. Siapkan aplikasi.
+
+   ```bash
+   php artisan key:generate
+   php artisan migrate
+   php artisan db:seed --class=UserSeeder
+   npm run build
+   ```
+
+5. Jalankan, lalu buka <http://localhost:8000>.
+
+   ```bash
+   php artisan serve
+   ```
+
+Jangan memakai `composer run setup` sebelum `.env` diganti ke MySQL, karena migrasinya akan gagal di SQLite.
+
+### Akun contoh
+
+`UserSeeder` membuat akun berikut dengan password `password`:
+
+| Email | Peran |
+|---|---|
+| `superadmin@test.com` | superadmin |
+| `admin@test.com` | admin |
+| `akademik@test.com` | akademik |
+| `keuangan@test.com` | keuangan |
+| `kasir@test.com` | kasir |
+
+Untuk menambah contoh mahasiswa (`mahasiswa@test.com`, NIM `2024001`):
+
+```bash
+php artisan db:seed --class=MahasiswaTesterSeeder
+```
+
+**Akun contoh hanya untuk komputer lokal.** Jangan jalankan seeder ini di server yang bisa diakses publik.
+
+## Urutan penggunaan pertama
+
+1. **Akademik:** isi program studi dan periode akademik, lalu aktifkan periodenya.
+2. **Akademik:** tambah mahasiswa satu per satu atau impor dari Excel. Template tersedia di halaman Data Mahasiswa.
+3. **Keuangan:** buat kategori biaya, lalu buat tagihan per angkatan.
+4. **Kasir:** catat pembayaran langsung atau konfirmasi bukti transfer.
+5. **Keuangan:** periksa BKU dan laporan.
+
+Contoh: SPP Rp1.000.000 per semester untuk 8 semester menjadi satu tagihan Rp8.000.000 yang bisa dicicil.
+
+## Struktur kode
+
+| Lokasi | Isi |
+|---|---|
+| `app/Livewire/Akademik` | Mahasiswa, prodi, periode |
+| `app/Livewire/Keuangan` | Tagihan, kasir, kas, laporan |
+| `app/Livewire/Mahasiswa` | Halaman tagihan mahasiswa |
+| `app/Livewire/Admin` | Kelola pengguna |
+| `app/Services` | Pembatalan, perubahan BKU, mutasi, laporan global |
+| `app/Http/Controllers/Keuangan` | Kuitansi, bukti pembayaran, dan halaman cetak |
+| `app/Http/Middleware/CekPeran.php` | Pembatasan akses berdasarkan peran |
+| `app/Imports`, `app/Exports` | Impor dan ekspor Excel |
+| `routes/web.php` | Daftar halaman dan hak aksesnya |
+
+### Tabel utama
+
+| Tabel | Isi |
+|---|---|
+| `mahasiswa` | Data mahasiswa, dengan kunci utama `id_mhs` |
+| `kategori_tagihan` | Jenis biaya dan nominalnya |
+| `tagihan_mahasiswa` | Kewajiban, total dibayar, dan sisa per mahasiswa |
+| `pembayaran_tagihan` | Riwayat setiap pembayaran |
+| `permintaan_pembatalan_pembayaran` | Pengajuan dan keputusan pembatalan |
+| `kas_umum` | Semua uang masuk dan keluar |
+| `rekening_kas`, `pemindahbukuan` | Rekening petugas dan perpindahan saldonya |
+
+## Pengujian
+
+Tes harus memakai database terpisah karena **isinya akan dihapus setiap kali tes dijalankan**.
+
+1. Buat database `insia_test`.
+2. Di `phpunit.xml`, ubah dua baris berikut:
+
+   ```xml
+   <env name="DB_CONNECTION" value="mysql"/>
+   <env name="DB_DATABASE" value="insia_test"/>
+   ```
+
+3. Jalankan:
+
+   ```bash
+   php artisan test
+   ```
+
+## Pemasangan di server
+
+- Atur `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_URL` dengan alamat `https://`.
+- Arahkan web server ke folder `public`, bukan ke folder utama proyek.
+- Pastikan `storage` dan `bootstrap/cache` bisa ditulis.
+- Atur `MAIL_*` agar fitur lupa password bisa mengirim email.
+- Impor Excel menerima file sampai 40 MB. Sesuaikan `upload_max_filesize` dan `post_max_size` di PHP.
+- Cadangkan database secara rutin, terutama sebelum `php artisan migrate`.
+
+## Keterbatasan yang diketahui
+
+- Migrasi dan tes belum berjalan di SQLite.
+- Pencarian mahasiswa di halaman Tagihan Perorangan masih error.
+- Cetak tunggakan belum memuat tagihan yang tidak terikat periode.
