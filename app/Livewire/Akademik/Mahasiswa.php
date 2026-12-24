@@ -31,6 +31,9 @@ class Mahasiswa extends Component
     public int $jumlah_tunggakan_mutasi = 0;
     public string $alasan_mutasi = '';
 
+    // Penghapusan tunggakan mahasiswa yang sudah mutasi (khusus superadmin).
+    public ?int $id_hapus_tunggakan = null;
+    public string $alasan_hapus_tunggakan = '';
     
     // Reset halaman jika sedang mencari
     public function updatedCari() { $this->resetPage(); }
@@ -105,6 +108,7 @@ class Mahasiswa extends Component
         }
 
         $this->batal();
+        $this->batalHapusTunggakan();
         $this->id_mutasi = $mahasiswa->id_mhs;
         $this->info_mahasiswa = $mahasiswa->nama_lengkap . ' (' . ($mahasiswa->nim ?: '-') . ')';
         $this->opsi_tagihan_mutasi = 'pertahankan';
@@ -133,7 +137,8 @@ class Mahasiswa extends Component
             $jumlahDihapus = app(\App\Services\MutasiMahasiswaService::class)->mutasikan(
                 $this->id_mutasi,
                 $this->opsi_tagihan_mutasi === 'hapus',
-                $this->alasan_mutasi
+                $this->alasan_mutasi,
+                auth()->user()
             );
         } catch (\RuntimeException $exception) {
             session()->flash('error', $exception->getMessage());
@@ -142,12 +147,53 @@ class Mahasiswa extends Component
 
         $pesan = 'Status mahasiswa diperbarui menjadi Mutasi.';
         if ($this->opsi_tagihan_mutasi === 'hapus') {
-            $pesan .= " {$jumlahDihapus} tagihan tertunggak beserta data terkait telah dihapus permanen.";
+            $pesan .= " {$jumlahDihapus} tagihan tertunggak dihapus. Pembayaran yang sudah diterima tetap tersimpan.";
         } else {
             $pesan .= ' Seluruh tagihan tertunggak tetap dipertahankan.';
         }
         $this->batalMutasi();
         session()->flash('pesan', $pesan);
+    }
+
+    public function mulaiHapusTunggakan(int $id): void
+    {
+        abort_unless(auth()->user()?->peran === 'superadmin', 403);
+        $mahasiswa = ModelMahasiswa::findOrFail($id);
+
+        $this->batal();
+        $this->batalMutasi();
+        $this->id_hapus_tunggakan = $mahasiswa->id_mhs;
+        $this->info_mahasiswa = $mahasiswa->nama_lengkap . ' (' . ($mahasiswa->nim ?: '-') . ')';
+        $this->alasan_hapus_tunggakan = '';
+    }
+
+    public function batalHapusTunggakan(): void
+    {
+        $this->reset(['id_hapus_tunggakan', 'alasan_hapus_tunggakan', 'info_mahasiswa']);
+        $this->resetValidation();
+    }
+
+    public function prosesHapusTunggakan(): void
+    {
+        abort_unless(auth()->user()?->peran === 'superadmin', 403);
+        $this->validate([
+            'id_hapus_tunggakan' => 'required|integer|exists:mahasiswa,id_mhs',
+            'alasan_hapus_tunggakan' => 'required|string|min:8|max:1000',
+        ]);
+
+        try {
+            $jumlah = app(\App\Services\MutasiMahasiswaService::class)->hapusTunggakan(
+                $this->id_hapus_tunggakan,
+                $this->alasan_hapus_tunggakan,
+                auth()->user()
+            );
+        } catch (\RuntimeException $exception) {
+            session()->flash('error', $exception->getMessage());
+            return;
+        }
+
+        $this->batalHapusTunggakan();
+        session()->flash('pesan', "{$jumlah} tagihan tertunggak dihapus. Pembayaran yang sudah diterima tetap tersimpan.");
     }
 
     public function kembalikanDariMutasi(int $id): void
@@ -167,7 +213,7 @@ class Mahasiswa extends Component
             return;
         }
 
-        session()->flash('pesan', 'Status mahasiswa berhasil dikembalikan menjadi Aktif. Tagihan yang sebelumnya dihapus permanen tidak dipulihkan.');
+        session()->flash('pesan', 'Status mahasiswa berhasil dikembalikan menjadi Aktif. Tagihan yang sebelumnya dihapus tidak dipulihkan.');
     }
 
     public function batal()
@@ -184,8 +230,8 @@ class Mahasiswa extends Component
   public function hapus($id)
 {
     $mhs = ModelMahasiswa::findOrFail($id);
-    // Cet apakah mahasiswa sudah punya tagihan
-    $adaTagihan = \App\Models\TagihanMahasiswa::where('mahasiswa_id', $id)->exists();
+    // Cek apakah mahasiswa sudah punya tagihan, termasuk yang sudah diarsipkan.
+    $adaTagihan = \App\Models\TagihanMahasiswa::withTrashed()->where('mahasiswa_id', $id)->exists();
 
     if ($adaTagihan) {
         session()->flash('error', "Gagal! Mahasiswa ini tidak bisa dihapus karena sudah memiliki riwayat keuangan.");
@@ -200,6 +246,7 @@ class Mahasiswa extends Component
     {
         return view('livewire.akademik.mahasiswa', [
             'daftar_mahasiswa' => ModelMahasiswa::with('prodi')
+                ->withCount(['tagihan as jumlah_tunggakan' => fn ($q) => $q->whereIn('status', ['belum_bayar', 'sebagian'])])
                 ->where('nama_lengkap', 'like', '%' . $this->cari . '%')
                 ->orWhere('nim', 'like', '%' . $this->cari . '%')
                 ->latest()

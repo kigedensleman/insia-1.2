@@ -12,8 +12,8 @@ class DeleteUser implements DeletesUsers
      */
     public function delete(User $user): void
     {
-        $user->deleteProfilePhoto();
-        $user->tokens->each->delete();
-        $user->delete();
+        // Akun terhubung ke data mahasiswa, tagihan, dan kas. Tolak di sini juga,
+        // supaya formulir yang masih terbuka di browser tidak bisa menghapusnya.
+        abort(403, 'Akun tidak dapat dihapus sendiri. Hubungi admin.');
     }
 }

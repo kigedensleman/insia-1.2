@@ -102,6 +102,9 @@ Route::middleware([
         Route::get('/keuangan/pembayaran/cetak/{id}', [KuitansiController::class, 'cetakPembayaran'])->name('keuangan.pembayaran.cetak');
         Route::get('/keuangan/bukti-pembayaran/{tagihan}', [BuktiPembayaranController::class, 'show'])->name('keuangan.bukti-pembayaran');
         Route::get('/keuangan/laporan', Laporan::class)->name('keuangan.laporan');
+        Route::get('/keuangan/laporan/cetak', [LaporanCetakController::class, 'cetak'])->name('keuangan.laporan.cetak');
+        Route::get('/keuangan/cetak-tunggakan/{periode_id}/{mahasiswa_id?}', [LaporanCetakController::class, 'cetakTunggakan'])->name('keuangan.cetak-tunggakan');
+        Route::get('/kuitansi/cetak/{id}', [KuitansiController::class, 'cetak'])->name('kuitansi.cetak');
         Route::get('/keuangan/laporan-global', LaporanGlobal::class)->name('keuangan.laporan-global');
         Route::get('/keuangan/laporan-global/cetak', [LaporanGlobalController::class, 'cetak'])->name('keuangan.laporan-global.cetak');
         Route::get('/keuangan/kas-umum', KasUmum::class)->name('keuangan.kas');
@@ -127,13 +130,11 @@ Route::middleware([
     });
 });
 
-
-Route::get('/kuitansi/cetak/{id}', [KuitansiController::class, 'cetak'])->name('kuitansi.cetak');
+// Rute di bawah ini sengaja bisa dibuka tanpa login, tetapi hanya lewat
+// tautan bertanda tangan (signed URL) dari kuitansi atau laporan.
 Route::get('/kuitansi/verifikasi/{id}', [KuitansiController::class, 'verifikasiPembayaran'])->middleware('signed')->name('keuangan.kuitansi.verifikasi');
 Route::get('/kuitansi/bagikan/{id}', [KuitansiController::class, 'cetakPembayaran'])->middleware('signed')->name('kuitansi.bagikan');
 Route::get('/kuitansi/mahasiswa/{mahasiswa}/bagikan', [KuitansiController::class, 'cetakSemuaPembayaran'])->middleware('signed')->name('keuangan.kuitansi.mahasiswa.bagikan');
 Route::get('/kuitansi/mahasiswa/{mahasiswa}/verifikasi', [KuitansiController::class, 'verifikasiSemuaPembayaran'])->middleware('signed')->name('keuangan.kuitansi.mahasiswa.verifikasi');
-Route::get('/keuangan/laporan/cetak', [LaporanCetakController::class, 'cetak'])->name('keuangan.laporan.cetak');
-Route::get('/keuangan/cetak-tunggakan/{periode_id}/{mahasiswa_id?}', [LaporanCetakController::class, 'cetakTunggakan'])->name('keuangan.cetak-tunggakan');
 Route::get('/laporan/mahasiswa/{mahasiswa}/pembayaran', [LaporanPembayaranMahasiswaController::class, 'cetak'])
     ->middleware('signed')->name('keuangan.laporan-pembayaran-mahasiswa.bagikan');

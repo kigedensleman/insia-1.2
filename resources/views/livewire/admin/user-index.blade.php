@@ -25,7 +25,9 @@
                             <option value="keuangan">Staff Keuangan</option>
                             <option value="kasir">Kasir</option>
                             <option value="mahasiswa">Mahasiswa</option>
-                            <option value="superadmin">Superadmin</option>
+                            @if(in_array('superadmin', $pilihanPeran, true))
+                                <option value="superadmin">Superadmin</option>
+                            @endif
                         </select>
                         @error('peran') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
                     </div>
@@ -97,8 +99,11 @@
                                 @endif
                             </td>
                             <td class="p-4 text-center">
-                                <button wire:click="edit({{ $u->id }})" class="text-blue-600 font-bold mr-3 underline text-xs uppercase">Edit</button>
-                                <button wire:click="hapus({{ $u->id }})" wire:confirm="Hapus user ini?" class="text-red-600 font-bold underline text-xs uppercase">Hapus</button>
+                                @if($u->peran !== 'superadmin' || auth()->user()->peran === 'superadmin')
+                                    <button wire:click="edit({{ $u->id }})" class="text-blue-600 font-bold underline text-xs uppercase">Edit</button>
+                                @else
+                                    <span class="text-xs text-slate-400">Khusus superadmin</span>
+                                @endif
                             </td>
                         </tr>
                         @endforeach

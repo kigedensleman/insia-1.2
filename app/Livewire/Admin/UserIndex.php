@@ -5,56 +5,75 @@ namespace App\Livewire\Admin;
 use Livewire\Component;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 class UserIndex extends Component
 {
     use WithPagination;
 
-    public $name, $email, $peran, $password, $user_id;
-    public $cari = '';
-    public $is_edit = false;
+    private const PERAN_BIASA = ['admin', 'akademik', 'keuangan', 'kasir', 'mahasiswa'];
 
-    protected $rules = [
-        'name' => 'required|min:3',
-        'email' => 'required|email|unique:users,email',
-        'peran' => 'required|in:superadmin,admin,akademik,keuangan,kasir,mahasiswa',
-        'password' => 'required|min:6',
-    ];
+    public $name, $email, $peran, $password;
+    public $cari = '';
+
+    #[Locked]
+    public $user_id;
+
+    #[Locked]
+    public $is_edit = false;
 
     public function updatedCari() { $this->resetPage(); }
 
     public function simpan()
     {
-        // Jika sedang edit, aturan validasi email & password berbeda
-        $validationRules = $this->rules;
-        if ($this->is_edit) {
-            $validationRules['email'] = 'required|email|unique:users,email,' . $this->user_id;
-            $validationRules['password'] = 'nullable|min:6'; // Password boleh kosong saat edit
+        $target = $this->user_id ? User::findOrFail($this->user_id) : null;
+        if ($target && !$this->bolehMengelola($target)) {
+            session()->flash('error', 'Hanya superadmin yang dapat mengubah akun superadmin.');
+            $this->resetInput();
+            return;
         }
 
-        $this->validate($validationRules);
+        $this->validate([
+            'name' => 'required|min:3',
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($target?->id)],
+            'peran' => ['required', Rule::in($this->pilihanPeran())],
+            // Password boleh kosong saat edit.
+            'password' => $target ? 'nullable|min:6' : 'required|min:6',
+        ], [
+            'peran.in' => 'Peran ini tidak dapat Anda berikan.',
+        ]);
 
-        $data = [
+        if ($target && $target->id === auth()->id() && $target->peran !== $this->peran) {
+            $this->addError('peran', 'Anda tidak dapat mengubah peran akun Anda sendiri.');
+            return;
+        }
+
+        $user = $target ?? new User();
+        $user->fill([
             'name' => $this->name,
             'email' => $this->email,
             'peran' => $this->peran,
-        ];
-
-        // Update password hanya jika diisi
+        ]);
         if (!empty($this->password)) {
-            $data['password'] = Hash::make($this->password);
+            $user->password = Hash::make($this->password);
         }
+        $user->save();
 
-        User::updateOrCreate(['id' => $this->user_id], $data);
-
-        session()->flash('pesan', $this->is_edit ? 'User berhasil diperbarui' : 'User berhasil ditambahkan');
+        session()->flash('pesan', $target ? 'User berhasil diperbarui' : 'User berhasil ditambahkan');
         $this->resetInput();
     }
 
     public function edit($id)
     {
         $user = User::findOrFail($id);
+        if (!$this->bolehMengelola($user)) {
+            session()->flash('error', 'Hanya superadmin yang dapat mengubah akun superadmin.');
+            return;
+        }
+
+        $this->resetValidation();
         $this->user_id = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
@@ -65,23 +84,27 @@ class UserIndex extends Component
 
     public function hapus($id)
     {
-        $user = User::find($id);
-        if ($user && $user->peran === 'superadmin') {
-            session()->flash('error', 'Akun superadmin tidak boleh dihapus!');
-            return;
-        }
-
-        if ($id == auth()->id()) {
-            session()->flash('error', 'Anda tidak bisa menghapus akun Anda sendiri!');
-            return;
-        }
-        User::destroy($id);
-        session()->flash('pesan', 'User berhasil dihapus');
+        // Menghapus akun ikut menghapus data mahasiswa, tagihan, pembayaran,
+        // atau rekening kas yang terhubung.
+        session()->flash('error', 'Penghapusan akun dihentikan karena dapat menghapus data keuangan. Ganti password akun jika aksesnya perlu ditutup.');
     }
 
     public function resetInput()
     {
+        $this->resetValidation();
         $this->reset(['name', 'email', 'peran', 'password', 'user_id', 'is_edit']);
+    }
+
+    private function bolehMengelola(User $target): bool
+    {
+        return $target->peran !== 'superadmin' || auth()->user()?->peran === 'superadmin';
+    }
+
+    private function pilihanPeran(): array
+    {
+        return auth()->user()?->peran === 'superadmin'
+            ? [...self::PERAN_BIASA, 'superadmin']
+            : self::PERAN_BIASA;
     }
 
     public function render()
@@ -90,7 +113,8 @@ class UserIndex extends Component
             'users' => User::with('rekeningKas')->where('name', 'like', '%'.$this->cari.'%')
                         ->orWhere('email', 'like', '%'.$this->cari.'%')
                         ->latest()
-                        ->paginate(10)
+                        ->paginate(10),
+            'pilihanPeran' => $this->pilihanPeran(),
         ])->layout('layouts.app');
     }
 }

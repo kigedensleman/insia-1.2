@@ -112,7 +112,7 @@ class PembatalanPembayaranService
                         throw new \RuntimeException('Pilih tagihan tujuan untuk setiap pembayaran yang dialihkan.');
                     }
 
-                    $tagihanAsal = TagihanMahasiswa::whereKey($item->tagihan_mahasiswa_id)->lockForUpdate()->firstOrFail();
+                    $tagihanAsal = TagihanMahasiswa::withTrashed()->whereKey($item->tagihan_mahasiswa_id)->lockForUpdate()->firstOrFail();
                     $tujuan = TagihanMahasiswa::with(['kategori', 'mahasiswa'])
                         ->whereKey($targetId)
                         ->whereIn('status', ['belum_bayar', 'sebagian'])
@@ -188,7 +188,7 @@ class PembatalanPembayaranService
             }
 
             foreach ($tagihanTerdampak->unique() as $tagihanId) {
-                $tagihan = TagihanMahasiswa::whereKey($tagihanId)->lockForUpdate()->firstOrFail();
+                $tagihan = TagihanMahasiswa::withTrashed()->whereKey($tagihanId)->lockForUpdate()->firstOrFail();
                 $tagihan->total_dibayar = $tagihan->pembayaran()
                     ->where('status', '!=', 'dibatalkan')
                     ->sum('nominal');

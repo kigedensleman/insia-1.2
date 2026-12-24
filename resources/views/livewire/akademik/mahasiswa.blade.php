@@ -128,6 +128,21 @@
             </div>
             @endif
 
+            @if($id_hapus_tunggakan)
+                <div class="mb-8 rounded-xl border-2 border-red-300 bg-red-50 p-5 shadow-inner">
+                    <h3 class="font-black uppercase text-red-900">Hapus Tunggakan Mahasiswa Mutasi</h3>
+                    <p class="mt-1 text-sm text-red-900">Mahasiswa: <strong>{{ $info_mahasiswa }}</strong></p>
+                    <p class="mt-2 text-xs text-slate-700">Sisa tagihan tidak lagi ditagih. Pembayaran yang sudah diterima, kuitansi, dan catatan kas tetap tersimpan.</p>
+                    <label for="alasan-hapus-tunggakan" class="mb-1 mt-4 block text-xs font-bold uppercase text-red-900">Alasan (wajib, minimal 8 karakter)</label>
+                    <textarea id="alasan-hapus-tunggakan" wire:model="alasan_hapus_tunggakan" rows="3" maxlength="1000" class="w-full rounded-lg border-red-200"></textarea>
+                    @error('alasan_hapus_tunggakan')<p class="mt-1 text-xs font-bold text-red-700">{{ $message }}</p>@enderror
+                    <div class="mt-4 flex gap-2">
+                        <button type="button" wire:click="prosesHapusTunggakan" wire:confirm="Hapus seluruh tunggakan mahasiswa ini?" wire:loading.attr="disabled" class="rounded bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800">HAPUS TUNGGAKAN</button>
+                        <button type="button" wire:click="batalHapusTunggakan" class="rounded bg-gray-500 px-4 py-2 text-sm font-bold text-white hover:bg-gray-600">BATAL</button>
+                    </div>
+                </div>
+            @endif
+
             @if($id_mutasi)
                 <div class="mb-8 rounded-xl border-2 border-amber-300 bg-amber-50 p-5 shadow-inner">
                     <div class="flex items-start justify-between gap-4">
@@ -149,13 +164,17 @@
                             <input type="radio" wire:model="opsi_tagihan_mutasi" value="pertahankan" class="mt-1">
                             <span><strong>TIDAK HAPUS — pertahankan seluruh tagihan</strong><span class="mt-1 block text-xs text-slate-600">Tagihan tetap tercatat dan terhubung dengan data mahasiswa setelah statusnya menjadi Mutasi.</span></span>
                         </label>
-                        <label class="flex cursor-pointer gap-3 rounded-lg border border-red-200 bg-white p-3">
-                            <input type="radio" wire:model="opsi_tagihan_mutasi" value="hapus" class="mt-1">
-                            <span><strong class="text-red-800">HAPUS SELURUH TAGIHAN TERTUNGGAK</strong><span class="mt-1 block text-xs text-slate-600">Tagihan belum bayar/sebagian, pembayaran, bukti, permintaan pembatalan, dan catatan kas terkait akan dihapus permanen. Transaksi bersama dapat memengaruhi tagihan lain.</span></span>
-                        </label>
+                        @if(auth()->user()->peran === 'superadmin')
+                            <label class="flex cursor-pointer gap-3 rounded-lg border border-red-200 bg-white p-3">
+                                <input type="radio" wire:model="opsi_tagihan_mutasi" value="hapus" class="mt-1">
+                                <span><strong class="text-red-800">HAPUS SELURUH TAGIHAN TERTUNGGAK</strong><span class="mt-1 block text-xs text-slate-600">Sisa tagihan tidak lagi ditagih. Pembayaran yang sudah diterima, kuitansi, dan catatan kas tetap tersimpan.</span></span>
+                            </label>
+                        @else
+                            <p class="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">Penghapusan tunggakan hanya dapat dilakukan superadmin, bisa juga setelah mutasi selesai.</p>
+                        @endif
                     </fieldset>
                     @error('opsi_tagihan_mutasi')<p class="mt-2 text-xs font-bold text-red-700">{{ $message }}</p>@enderror
-                    <button type="button" wire:click="prosesMutasi" wire:confirm="Lanjutkan mutasi dengan pilihan perlakuan tagihan yang dipilih? Penghapusan tagihan bersifat permanen."
+                    <button type="button" wire:click="prosesMutasi" wire:confirm="Lanjutkan mutasi dengan pilihan perlakuan tagihan yang dipilih?"
                         class="mt-4 rounded-lg bg-amber-700 px-5 py-3 text-sm font-black text-white hover:bg-amber-800">PROSES MUTASI</button>
                 </div>
             @endif
@@ -211,6 +230,9 @@
                                         <button wire:click="kembalikanDariMutasi({{ $mhs->id_mhs }})"
                                             wire:confirm="Kembalikan {{ $mhs->nama_lengkap }} menjadi mahasiswa Aktif? Tagihan yang pernah dihapus tidak dipulihkan."
                                             class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">KEMBALIKAN</button>
+                                        @if($mhs->jumlah_tunggakan > 0 && auth()->user()->peran === 'superadmin')
+                                            <button wire:click="mulaiHapusTunggakan({{ $mhs->id_mhs }})" class="bg-red-800 hover:bg-red-900 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">HAPUS TUNGGAKAN</button>
+                                        @endif
                                     @endif
                                 </div>
                             </td>

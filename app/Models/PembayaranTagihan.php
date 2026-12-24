@@ -29,7 +29,8 @@ class PembayaranTagihan extends Model
 
     public function tagihan()
     {
-        return $this->belongsTo(TagihanMahasiswa::class, 'tagihan_mahasiswa_id');
+        // Riwayat pembayaran tetap harus menampilkan tagihan yang sudah diarsipkan.
+        return $this->belongsTo(TagihanMahasiswa::class, 'tagihan_mahasiswa_id')->withTrashed();
     }
 
     public function kas()

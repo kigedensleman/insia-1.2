@@ -21,7 +21,7 @@ public function kategori_relasi()
 
 public function tagihan()
 {
-    return $this->belongsTo(TagihanMahasiswa::class, 'tagihan_mahasiswa_id');
+    return $this->belongsTo(TagihanMahasiswa::class, 'tagihan_mahasiswa_id')->withTrashed();
 }
 
 public function permintaanPembatalan()

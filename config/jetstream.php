@@ -62,7 +62,8 @@ return [
         // Features::profilePhotos(),
         // Features::api(),
         // Features::teams(['invitations' => true]),
-        Features::accountDeletion(),
+        // Jangan diaktifkan: akun mahasiswa terhubung ke data keuangan.
+        // Features::accountDeletion(),
     ],
 
     /*
